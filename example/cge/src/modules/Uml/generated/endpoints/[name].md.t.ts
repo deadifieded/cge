@@ -1,4 +1,5 @@
 import type { EndpointSchema } from "@resources/api";
+import { obj } from "codegen-engine";
 import { ClassDiagram } from "../../classes";
 
 /** The endpoint as a class, with its params, input and output types. */
@@ -6,7 +7,7 @@ export default function render(endpoint: EndpointSchema): string {
   const diagram = new ClassDiagram();
   const members = [`+method ${endpoint.method}`, `+route ${endpoint.route}`];
   const parts = [
-    ["params", endpoint.params],
+    ["params", endpoint.params && obj(endpoint.params)],
     ["input", endpoint.input],
     ["output", endpoint.output],
   ] as const;

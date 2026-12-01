@@ -6,21 +6,25 @@ export type OutputType = {
 };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function assertIsOutputType(value: any): asserts value is OutputType {
-  if (typeof value !== "object") {
-    throw new Error(`value is not of type {
-      totalDaysAway: number;
-    }`);
-  }
-  if (typeof value.totalDaysAway !== "number")
-    throw new Error(`value.totalDaysAway is not of type number`);
+  if (typeof value !== "object" || value === null || Array.isArray(value))
+    throw new Error("value is not of type Object");
+  if (!Object.hasOwn(value, "totalDaysAway"))
+    throw new Error("value is missing property totalDaysAway");
+  if (typeof value["totalDaysAway"] !== "number")
+    throw new Error('value["totalDaysAway"] is not of type number');
 }
 export type InputType = {
-  dayEdits: {
+  dayEdits: Array<{
     date: number;
     away: boolean;
-  }[];
+    events: Array<{
+      title: string;
+      start: string;
+      end: string;
+    }>;
+  }>;
 };
-export type ParamType = null;
+export type ParamType = {};
 type EditCalendarDataErrorCode = never;
 export class EditCalendarDataError extends Error {
   code: EditCalendarDataErrorCode;

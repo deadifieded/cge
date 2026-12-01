@@ -1,26 +1,32 @@
 import { MemberValue, Code } from "../../index";
 import { Requirements } from "../../index";
-import { Language } from "../../../Language";
+import { Language, Languages } from "../../../Language";
 import { getPyCode } from "./getPyCode";
 import { getTsCode } from "./getTsCode";
 
 export class Type {
   name: Code;
   definition: MemberValue | undefined;
-  withRuntimeTypeCheckerTs: boolean | undefined;
+  /** `true` emits a runtime checker (`assertIs<Name>`) in every language. */
+  withRuntimeTypeChecker: boolean | Languages | undefined;
 
   constructor(
     name: string | Code,
     definition?: MemberValue,
-    withRuntimeTypeCheckerTs?: boolean,
+    withRuntimeTypeChecker?: boolean | Languages,
   ) {
     this.name = name instanceof Object ? name : { py: name, ts: name };
     this.definition = definition;
-    this.withRuntimeTypeCheckerTs = withRuntimeTypeCheckerTs;
+    this.withRuntimeTypeChecker = withRuntimeTypeChecker;
   }
 
   getName(language: Language) {
     return this.name[language];
+  }
+
+  hasRuntimeTypeChecker(language: Language): boolean {
+    const checker = this.withRuntimeTypeChecker;
+    return typeof checker === "boolean" ? checker : !!checker?.[language];
   }
 
   getCode(language: Language, requirements: Requirements): string {
@@ -29,12 +35,17 @@ export class Type {
     }
     switch (language) {
       case "py":
-        return getPyCode(this.definition, this.name["py"], requirements);
+        return getPyCode(
+          this.definition,
+          this.name["py"],
+          requirements,
+          this.hasRuntimeTypeChecker("py"),
+        );
       case "ts":
         return getTsCode(
           this.definition,
           this.name["ts"],
-          this.withRuntimeTypeCheckerTs,
+          this.hasRuntimeTypeChecker("ts"),
         );
       default:
         throw new Error(`Unsupported language for Type code generation: ${language}. Code may not be generated correctly.\n`);

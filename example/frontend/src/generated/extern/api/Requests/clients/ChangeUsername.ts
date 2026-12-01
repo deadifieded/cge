@@ -6,18 +6,17 @@ export type OutputType = {
 };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function assertIsOutputType(value: any): asserts value is OutputType {
-  if (typeof value !== "object") {
-    throw new Error(`value is not of type {
-      status: string;
-    }`);
-  }
-  if (typeof value.status !== "string")
-    throw new Error(`value.status is not of type string`);
+  if (typeof value !== "object" || value === null || Array.isArray(value))
+    throw new Error("value is not of type Object");
+  if (!Object.hasOwn(value, "status"))
+    throw new Error("value is missing property status");
+  if (typeof value["status"] !== "string")
+    throw new Error('value["status"] is not of type string');
 }
 export type InputType = {
   newUsername: string;
 };
-export type ParamType = null;
+export type ParamType = {};
 type ChangeUsernameErrorCode = never;
 export class ChangeUsernameError extends Error {
   code: ChangeUsernameErrorCode;

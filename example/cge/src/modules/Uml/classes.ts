@@ -1,4 +1,5 @@
-import type { MemberValue } from "codegen-engine";
+import { obj } from "codegen-engine";
+import type { MemberValue, ObjectStructure } from "codegen-engine";
 
 type DiagramClass = { name: string; members: string[] };
 
@@ -27,29 +28,51 @@ export class ClassDiagram {
     className: string,
     parent?: Parent,
   ): string {
-    if (typeof value === "string") {
-      const [base, ...rest] = value.split(" | ");
-      return base + (rest.length > 0 ? "?" : "");
+    // Any `or` (null and/or undefined) is shown as a trailing `?`.
+    const optional = value.or ? "?" : "";
+    switch (value.__type__) {
+      case "prim":
+        return value.value + optional;
+      case "arr":
+        return (
+          this.typeOf(
+            value.elements,
+            className + "_item",
+            parent && { ...parent, many: true },
+          ) +
+          "[]" +
+          optional
+        );
+      case "map":
+        return (
+          this.typeOf(
+            value.to,
+            className + "_value",
+            parent && { ...parent, many: true },
+          ) +
+          `[${value.from}]` +
+          optional
+        );
+      case "obj":
+        return this.typeOfObject(value.object, className, parent) + optional;
     }
-    if (Array.isArray(value)) {
-      const [element, optionality] = value;
-      if (element === undefined) {
-        throw new Error(`Empty array type in ${className}.`);
-      }
-      const elementType = this.typeOf(
-        element,
-        className + "_item",
-        parent && { ...parent, many: true },
-      );
-      return elementType + "[]" + (optionality ? "?" : "");
-    }
+  }
 
-    const members = Object.entries(value)
-      .filter(([key]) => key !== "__or__")
-      .map(
-        ([key, member]) =>
-          `+${this.typeOf(member as MemberValue, className + "_" + key, { name: className, field: key })} ${key}`,
-      );
+  /** Adds `structure` as a class (after its nested classes) and returns its name. */
+  private typeOfObject(
+    structure: ObjectStructure,
+    className: string,
+    parent?: Parent,
+  ): string {
+    const members = Object.entries(structure).map(([key, member]) => {
+      // A plain nested structure is an object without an `or`.
+      const value: MemberValue = member.__type__ ? member : obj(member);
+      const type = this.typeOf(value, className + "_" + key, {
+        name: className,
+        field: key,
+      });
+      return `+${type} ${key}`;
+    });
     this.addClass(className, members);
     if (parent) {
       const many = parent.many ? ` "*"` : "";
@@ -57,7 +80,7 @@ export class ClassDiagram {
         `${parent.name} *--${many} ${className} : ${parent.field}`,
       );
     }
-    return className + (value.__or__ ? "?" : "");
+    return className;
   }
 
   render(): string {

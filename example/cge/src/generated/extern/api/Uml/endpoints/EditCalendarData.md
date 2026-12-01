@@ -9,9 +9,15 @@ classDiagram
     +EditCalendarData_input input
     +EditCalendarData_output output
   }
+  class EditCalendarData_input_dayEdits_item_events_item {
+    +string title
+    +string start
+    +string end
+  }
   class EditCalendarData_input_dayEdits_item {
     +number date
     +boolean away
+    +EditCalendarData_input_dayEdits_item_events_item[] events
   }
   class EditCalendarData_input {
     +EditCalendarData_input_dayEdits_item[] dayEdits
@@ -19,6 +25,7 @@ classDiagram
   class EditCalendarData_output {
     +number totalDaysAway
   }
+  EditCalendarData_input_dayEdits_item *-- "*" EditCalendarData_input_dayEdits_item_events_item : events
   EditCalendarData_input *-- "*" EditCalendarData_input_dayEdits_item : dayEdits
   EditCalendarData *-- EditCalendarData_input : input
   EditCalendarData *-- EditCalendarData_output : output

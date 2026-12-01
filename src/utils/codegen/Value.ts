@@ -1,97 +1,60 @@
-export type PrimitiveValue =
+export type Primitive =
   | "string"
   | "number"
   | "boolean"
-  | "string | null"
-  | "number | null"
-  | "boolean | null"
-  | "null";
+  | "null"
 
-export type PrimitiveMemberValue =
-  | PrimitiveValue
-  | "string | undefined"
-  | "number | undefined"
-  | "boolean | undefined"
-  | "string | null | undefined"
-  | "number | null | undefined"
-  | "boolean | null | undefined"
-  | "undefined"
-  | "null | undefined";
+export type Nullable = "null"
+export type NullableOrUndefineable = "null" | "undefined" | "null | undefined"
 
-export type PrimitiveValues = {
-  [key: string]: PrimitiveValue;
-};
+export type MemberValue = _Value<NullableOrUndefineable>;
+export type Value = _Value<Nullable>;
+export type MapValue<OR extends NullableOrUndefineable> = {__type__: "map", from: "string", to: Value, or?: OR}
+export type ArrayValue<OR extends NullableOrUndefineable> = {__type__: "arr", elements: _Value<Nullable>, or?: OR}
+export type PrimValue<OR extends NullableOrUndefineable> = {__type__: "prim", value: Primitive, or?: OR}
 
-export type MemberValue =
-  | PrimitiveMemberValue
-  | ({ [key: string]: MemberValue } & {
-      __or__?: "null" | "undefined" | "null | undefined";
-    })
-  | Value
-  | [Value, "undefined" | "null | undefined"]
+export type NonObjectValue<OR extends NullableOrUndefineable> = PrimValue<OR> | ArrayValue<OR> | MapValue<OR>;
 
-export type Value =
-  | PrimitiveValue
-  | ({ [key: string]: MemberValue } & {
-      __or__?: "null";
-    })
-  | [Value]
-  | [Value, "null"];
+export type ObjectStructure = {__type__?: never, [key: string]: NonObjectValue<NullableOrUndefineable> | ObjectStructure};
+export type ObjectValue = {__type__: "obj", object: ObjectStructure, or?: Nullable}
 
-export type Values = { [key: string]: Value };
+type _Value<OR extends NullableOrUndefineable> = 
+  | NonObjectValue<OR>
+  | ObjectValue
 
-export function primitiveIsUndefineable(value: PrimitiveMemberValue): boolean {
-  switch (value) {
-    case "string | undefined":
-    case "number | undefined":
-    case "boolean | undefined":
-    case "string | null | undefined":
-    case "number | null | undefined":
-    case "boolean | null | undefined":
-    case "undefined":
-    case "null | undefined":
-      return true;
-    default:
-      return false;
+type ResolveOr<T extends NullableOrUndefineable> = 
+  T extends Nullable ? Nullable : NullableOrUndefineable;
+
+export function prim<T extends NullableOrUndefineable = never>(
+  value: Primitive,
+  or?: T
+): PrimValue<ResolveOr<T>> {
+  let resolved: NullableOrUndefineable | undefined = or;
+  if (value === "null") {
+    if (resolved === "null | undefined") resolved = "undefined";
+    if (resolved === "null") resolved = undefined;
   }
+  return (resolved ? { __type__: "prim", value, or: resolved } : { __type__: "prim", value }) as PrimValue<ResolveOr<T>>;
 }
 
-export function arrayIsUndefineable(value: MemberValue): boolean {
-  if (Array.isArray(value)) {
-    if (value.length < 2) {
-      return false;
-    }
-    return primitiveIsUndefineable(value[1] as PrimitiveMemberValue);
-  }
-  return false;
+export function arr<OR extends NullableOrUndefineable>(elements: Value, or?: OR): ArrayValue<OR> {
+  return or ? {__type__: "arr", elements, or: or} : {__type__: "arr", elements};
 }
 
-export function objectIsUndefineable(value: MemberValue): boolean {
-  if (typeof value === "object" && !Array.isArray(value)) {
-    return primitiveIsUndefineable(value.__or__ as PrimitiveMemberValue);
-  }
-  return false;
+export function map<OR extends NullableOrUndefineable>(from: "string", to: Value, or?: OR): MapValue<OR> {
+  return or ? {__type__: "map", from, to, or: or} : {__type__: "map", from, to};
 }
 
-export function isUndefineable(value: MemberValue): boolean {
-  if (typeof value === "string") {
-    return primitiveIsUndefineable(value as PrimitiveMemberValue);
-  } else if (Array.isArray(value)) {
-    return arrayIsUndefineable(value);
-  } else if (typeof value === "object") {
-    return objectIsUndefineable(value);
-  } else
-    throw new Error(`Unsupported value type: ${value} when checking if value is undefineable. Only primitive member values, arrays, and objects are supported.`);
+export function obj(object: ObjectStructure, or?: Nullable): ObjectValue {
+  return or ? {__type__: "obj", object, or: or} : {__type__: "obj", object};
 }
 
-export function primitiveIsNullable(value: PrimitiveMemberValue): boolean {
-  switch (value) {
-    case "string | null":
-    case "number | null":
-    case "boolean | null":
-    case "null":
-      return true;
-    default:
-      return false;
-  }
+export function isNullable<OR extends NullableOrUndefineable>(value: _Value<OR>): boolean {
+  if ("or" in value === false) return false;
+  return value?.or === "null" || value?.or === "null | undefined";
+}
+
+export function isUndefineable<OR extends NullableOrUndefineable>(value: _Value<OR>): boolean {
+  if ("or" in value === false) return false;
+  return value?.or === "undefined" || value?.or === "null | undefined";
 }

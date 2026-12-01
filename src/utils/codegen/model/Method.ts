@@ -8,7 +8,6 @@ import {
   newCodeRequirements,
   uniformCode,
   isUndefineable,
-  pythonTypeMap,
 } from "../index";
 import { Language, Languages } from "../../Language";
 

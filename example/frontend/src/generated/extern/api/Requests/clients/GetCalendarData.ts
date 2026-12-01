@@ -2,37 +2,30 @@
 import { ORIGIN } from "../origin";
 import axios, { AxiosInstance } from "axios";
 export type OutputType = {
-  datesAway: {
+  datesAway: Array<{
     date: number;
     away: boolean;
-  }[];
+  }>;
 };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function assertIsOutputType(value: any): asserts value is OutputType {
-  if (typeof value !== "object") {
-    throw new Error(`value is not of type {
-      datesAway: {
-        date: number;
-        away: boolean;
-      }[];
-    }`);
-  }
-  if (!Array.isArray(value.datesAway))
-    throw new Error(`value.datesAway is not of type {
-    date: number;
-    away: boolean;
-  }[]`);
-  for (const item0 of value.datesAway) {
-    if (typeof item0 !== "object") {
-      throw new Error(`value.datesAway[] is not of type {
-        date: number;
-        away: boolean;
-      }`);
-    }
-    if (typeof item0.date !== "number")
-      throw new Error(`value.datesAway[].date is not of type number`);
-    if (typeof item0.away !== "boolean")
-      throw new Error(`value.datesAway[].away is not of type boolean`);
+  if (typeof value !== "object" || value === null || Array.isArray(value))
+    throw new Error("value is not of type Object");
+  if (!Object.hasOwn(value, "datesAway"))
+    throw new Error("value is missing property datesAway");
+  if (!Array.isArray(value["datesAway"]))
+    throw new Error('value["datesAway"] is not of type Array');
+  for (const item0 of value["datesAway"]) {
+    if (typeof item0 !== "object" || item0 === null || Array.isArray(item0))
+      throw new Error('value["datesAway"][] is not of type Object');
+    if (!Object.hasOwn(item0, "date"))
+      throw new Error('value["datesAway"][] is missing property date');
+    if (typeof item0["date"] !== "number")
+      throw new Error('value["datesAway"][]["date"] is not of type number');
+    if (!Object.hasOwn(item0, "away"))
+      throw new Error('value["datesAway"][] is missing property away');
+    if (typeof item0["away"] !== "boolean")
+      throw new Error('value["datesAway"][]["away"] is not of type boolean');
   }
 }
 export type InputType = null;

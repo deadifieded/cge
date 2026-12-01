@@ -1,4 +1,5 @@
 import { ProjectApis } from "@resources/api";
+import { arr, prim, obj} from "../../../../src/utils/codegen";
 
 export const apis: ProjectApis = [
   {
@@ -15,9 +16,9 @@ export const apis: ProjectApis = [
         route: "/health",
         users: [],
         params: {},
-        output: {
-          status: "string",
-        },
+        output: obj({
+          status: prim("string"),
+        }),
       },
       {
         name: "GetUsername",
@@ -25,43 +26,55 @@ export const apis: ProjectApis = [
         route: "/username",
         users: ["frontend"],
         params: {},
-        output: {
-          status: "string",
-        },
+        output: obj({
+          status: prim("string"),
+        }),
       },
       {
         name: "ChangeUsername",
         method: "POST",
         route: "/username/change",
         users: ["frontend"],
-        input: {
-          newUsername: "string",
-        },
-        output: {
-          status: "string",
-        },
+        input: obj({
+          newUsername: prim("string"),
+        }),
+        output: obj({
+          status: prim("string"),
+        }),
       },
       {
         name: "GetCalendarData",
         method: "GET",
         route: "/calendar/data",
         users: ["frontend"],
-        params: {"month": "number", "year": "number"},
-        output: {
-          datesAway: [{ date: "number", away: "boolean"}],
-        },
+        params: {"month": prim("number"), "year": prim("number")},
+        output: obj({
+          datesAway: arr(obj({ date: prim("number"), away: prim("boolean")}))
+        }),
       },
       {
         name: "EditCalendarData",
         method: "POST",
         route: "/calendar/data",
         users: ["frontend"],
-        input: {
-          dayEdits: [{ date: "number", away: "boolean"}],
-        },
-        output: {
-          totalDaysAway: "number"
-        }
+        input: obj({
+          dayEdits: arr(
+            obj({ 
+              date: prim("number"), 
+              away: prim("boolean"), 
+              events: arr(
+                obj({ 
+                  title: prim("string"), 
+                  start: prim("string"), 
+                  end: prim("string") 
+                })
+              )
+            })
+          ),
+        }),
+        output: obj({
+          totalDaysAway: prim("number")
+        })
       }
     ],
   },

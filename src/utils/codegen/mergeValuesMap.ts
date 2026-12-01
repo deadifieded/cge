@@ -1,11 +1,10 @@
-import { Values } from "./index";
+type Dictionary<M> = { [key: string]: M };
+type NestedDictionary<M> = { [key: string]: Dictionary<M> };
 
-type ValuesMap = { [key: string]: Values };
-
-export function mergeValueNames(valuesMap: ValuesMap): Values {
-  let reversedKeys = {} as { [key: string]: Values };
+export function mergeValueNames<M>(valuesMap: NestedDictionary<M>): Dictionary<M> {
+  let reversedKeys = {} as NestedDictionary<M>;
   let duplicateKeys = new Set<string>();
-  let mergedValues = {} as Values;
+  let mergedValues = {} as Dictionary<M>;
   for (const key1 in valuesMap) {
     for (const key2 in valuesMap[key1]) {
       if (!reversedKeys[key2]) {

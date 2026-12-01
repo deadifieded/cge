@@ -7,6 +7,8 @@ import {
   Requirements,
   Type,
   jsoToCode,
+  obj,
+  prim,
 } from "codegen-engine";
 
 /** Builds the client class for `endpoint`, in both languages. */
@@ -28,15 +30,15 @@ export function buildClientModel(endpoint: EndpointSchema): Model {
 
   // A file input has no schema to emit, so its `InputType` alias is written
   // in the additional code instead of being added as a model type.
-  const input = endpoint.input || "null";
+  const input = endpoint.input || prim("null");
   const isFile = input === "file";
   const inputType = isFile
     ? new Type("InputType")
     : new Type("InputType", input);
 
-  const outputType = new Type("OutputType", endpoint.output || "null", true);
-  const paramType = new Type("ParamType", endpoint.params || "null");
-  model.addType(outputType);
+  const outputType = new Type("OutputType", endpoint.output || prim("null"), true);
+  const paramType = new Type("ParamType", obj(endpoint.params || {}));
+  model.addType(outputType); 
   if (!isFile) model.addType(inputType);
   model.addType(paramType);
 

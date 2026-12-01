@@ -1,10 +1,14 @@
 import {
   MemberValue,
-  PrimitiveMemberValue,
   indent,
   CodeHolder,
+  ObjectStructure,
+  isUndefineable,
+  isNullable,
+  obj,
 } from "../../index";
-import { isStringObject } from "util/types";
+
+
 
 export function getTsCode(
   definition: MemberValue,
@@ -24,149 +28,156 @@ export function getTsCode(
   return codeHolder.code;
 }
 
+function getOrUnion(definition: MemberValue): string {
+  if (isNullable(definition)) return " | null";
+  return "";
+}
+
 export function emitTypeTs(definition?: MemberValue): string {
   if (!definition) {
     throw new Error(`External types cannot be emitted. Type definition is undefined.`);
   }
-  if (typeof definition === "string") {
-    return definition;
-  } else if (Array.isArray(definition)) {
-    return (
-      emitTypeTs(definition[0]) +
-      "[]" +
-      (definition?.[1] ? ((" | " + definition[1])) : "")
-    );
-  } else if (!isStringObject(definition)) {
-    let type_text = "";
-    switch (definition.__or__) {
-      case "null":
-        type_text += "null |";
-        break;
-      case "undefined":
-        type_text += "undefined |";
-        break;
-      case "null | undefined":
-        type_text += "null | undefined | ";
-        break;
-    }
-
-    type_text += "{";
-
-    for (const key in definition) {
-      if (definition[key]) {
-        type_text += indent(
-          2,
-          "\n" + key + ": " + emitTypeTs(definition[key]) + ";",
-        );
-      }
-    }
-    type_text += "\n}";
-    return type_text;
+  switch (definition.__type__) {
+    case "prim":
+      return definition.value + getOrUnion(definition);
+    case "arr":
+      return "Array<" + emitTypeTs(definition.elements) + ">" + getOrUnion(definition);
+    case "map":
+      return `{ [key: ${definition.from}]: ${emitTypeTs(definition.to)} }` + getOrUnion(definition);
+    case "obj":
+      return emitTypeForObjectTs(definition.object) + getOrUnion(definition);
   }
-  throw new Error(`Unsupported type definition: ${definition} when emitting TypeScript type. Only "string", nested objects, and arrays are supported.`);
+  throw new Error(`Unsupported type definition: ${definition} when emitting TypeScript type. Only "string", nested objects, and arrays are supported. ` + JSON.stringify(definition));
 }
 
+export function emitTypeForObjectTs(
+  object: ObjectStructure,
+) {
+  let type_text = "{";
+  for (const [key, subDefinition] of Object.entries(object)) {
+          switch (subDefinition?.__type__) {
+            case undefined:
+               type_text += indent(
+                2,
+                "\n" + key + ": " + emitTypeForObjectTs(subDefinition) + ";",
+              );
+              break;
+            default:
+              type_text += indent(
+                2,
+                "\n" + key + (isUndefineable(subDefinition) ? "?" : "") + ": " + emitTypeTs(subDefinition) + ";",
+              );
+              break;
+          }
+        }
+  type_text += "\n}";
+  return type_text;
+}
+
+function throwTs(message: string): string {
+  return `throw new Error(${JSON.stringify(message)});`;
+}
+
+function ifNotTs(condition: string, label: string, typeName: string): string {
+  return `if (${condition}) ${throwTs(`${label} is not of type ${typeName}`)}`;
+}
+
+/**
+ * Emits TypeScript statements that throw unless `variableName` matches
+ * `definition`. `label` is the human readable path used in error messages.
+ */
 export function emitTypeCheckTs(
-  name: string,
+  label: string,
   definition?: MemberValue,
-  variableName: string = name,
-  arrayDepth: number = 0,
+  variableName: string = label,
+  depth: number = 0,
 ): string {
   if (!definition) {
     throw new Error(`External types cannot be emitted. Type definition is undefined.`);
   }
-  if (typeof definition === "string") {
-    switch (definition) {
-      case "boolean | null | undefined":
-        return `if (${variableName} !== null && ${variableName} !== undefined && typeof ${variableName} !== "boolean") throw new Error(\`${name} is not of type boolean | null | undefined\`);`;
-      case "boolean | undefined":
-        return `if (${variableName} !== undefined && typeof ${variableName} !== "boolean") throw new Error(\`${name} is not of type boolean | undefined\`);`;
-      case "null":
-        return `if (${variableName} !== null) throw new Error(\`${name} is not of type null\`);`;
-      case "null | undefined":
-        return `if (${variableName} !== null && ${variableName} !== undefined) throw new Error(\`${name} is not of type null | undefined\`);`;
-      case "number | null | undefined":
-        return `if (${variableName} !== null && ${variableName} !== undefined && typeof ${variableName} !== "number") throw new Error(\`${name} is not of type number | null | undefined\`);`;
-      case "number | undefined":
-        return `if (${variableName} !== undefined && typeof ${variableName} !== "number") throw new Error(\`${name} is not of type number | undefined\`);`;
-      case "boolean | null":
-        return `if (${variableName} !== null && typeof ${variableName} !== "boolean") throw new Error(\`${name} is not of type boolean | null\`);`;
-      case "string | undefined":
-        return `if (${variableName} !== undefined && typeof ${variableName} !== "string") throw new Error(\`${name} is not of type string | undefined\`);`;
-      case "string | null":
-        return `if (${variableName} !== null && typeof ${variableName} !== "string") throw new Error(\`${name} is not of type string | null\`);`;
-      case "string | null | undefined":
-        return `if (${variableName} !== null && ${variableName} !== undefined && typeof ${variableName} !== "string") throw new Error(\`${name} is not of type string | null | undefined\`);`;
-      case "number | null":
-        return `if (${variableName} !== null && typeof ${variableName} !== "number") throw new Error(\`${name} is not of type number | null\`);`;
-      case "undefined":
-        return `if (${variableName} !== undefined) throw new Error(\`${name} is not of type undefined\`);`;
-      default:
-        return `if (typeof ${variableName} !== "${definition}") throw new Error(\`${name} is not of type ${definition}\`);`;
-    }
-  } else if (Array.isArray(definition)) {
-    const index_var = "item" + String(arrayDepth);
-    if (definition.length > 1) {
-      return new CodeHolder("ts").if([
-        {
-          condition: `Array.isArray(${variableName})`,
-          code: new CodeHolder("ts").block(
-            `for (const ${index_var} of ${variableName})`,
-            emitTypeCheckTs(
-              name + "[]",
-              definition[0],
-              index_var,
-              arrayDepth + 1,
-            ),
-          ),
-        },
-        {
-          condition: `${variableName} !== ${definition[1]}`,
-          code: `throw new Error(\`${name} is not of type ${emitTypeTs(definition)}\`);`,
-        },
-      ]).code;
-    }
-    return new CodeHolder("ts")
-      .line(
-        `if (!Array.isArray(${variableName})) throw new Error(\`${name} is not of type ${emitTypeTs(definition)}\`);`,
-      )
-      .block(
-        `for (const ${index_var} of ${variableName})`,
-        emitTypeCheckTs(name + "[]", definition[0], index_var, arrayDepth + 1),
-      ).code;
-  } else if (!isStringObject(definition)) {
-    let condition = `typeof ${variableName} !== 'object'`;
-    switch (definition.__or__) {
-      case "null":
-        condition += ` && ${variableName} !== null`;
-        break;
-      case "undefined":
-        condition += ` && ${variableName} !== undefined`;
-        break;
-      case "null | undefined":
-        condition += ` && ${variableName} !== null && ${variableName} !== undefined`;
-        break;
-    }
-    const codeHolder = new CodeHolder("ts");
-    codeHolder.if([
-      {
-        condition,
-        code: `throw new Error(\`${name} is not of type ${emitTypeTs(definition)}\`);`,
-      },
-    ]);
-    Object.entries(definition).forEach(([key, sub_definition]) => {
-      if (key !== "__or__") {
-        codeHolder.line(
-          emitTypeCheckTs(
-            name + "." + key,
-            sub_definition,
-            variableName + "." + key,
-            arrayDepth,
-          ),
-        );
-      }
-    });
-    return codeHolder.code;
+  const check = emitNonNullTypeCheckTs(label, definition, variableName, depth);
+  if (isNullable(definition)) {
+    return new CodeHolder("ts").block(`if (${variableName} !== null)`, check)
+      .code;
   }
-  throw new Error(`Unsupported type definition: ${definition} when emitting TypeScript type. Only "string", nested objects, and arrays are supported.`);
+  return check;
+}
+
+function emitNonNullTypeCheckTs(
+  label: string,
+  definition: MemberValue,
+  variableName: string,
+  depth: number,
+): string {
+  const v = variableName;
+  switch (definition.__type__) {
+    case "prim":
+      if (definition.value === "null") return ifNotTs(`${v} !== null`, label, "null");
+      return ifNotTs(`typeof ${v} !== "${definition.value}"`, label, definition.value);
+    case "arr": {
+      const itemVar = "item" + depth;
+      return new CodeHolder("ts")
+        .line(ifNotTs(`!Array.isArray(${v})`, label, "Array"))
+        .block(
+          `for (const ${itemVar} of ${v})`,
+          emitTypeCheckTs(label + "[]", definition.elements, itemVar, depth + 1),
+        ).code;
+    }
+    case "map": {
+      const keyVar = "key" + depth;
+      const valueVar = "value" + depth;
+      return new CodeHolder("ts")
+        .line(ifNotObjectTs(label, v))
+        .block(
+          `for (const [${keyVar}, ${valueVar}] of Object.entries(${v}))`,
+          new CodeHolder("ts")
+            .line(ifNotTs(`typeof ${keyVar} !== "${definition.from}"`, label + " key", definition.from))
+            .line(
+              emitTypeCheckTs(
+                label + `[${definition.from}]`,
+                definition.to,
+                valueVar,
+                depth + 1,
+              ),
+            ),
+        ).code;
+    }
+    case "obj":
+      return emitTypeCheckForObjectTs(label, definition.object, v, depth);
+  }
+}
+
+function ifNotObjectTs(label: string, variableName: string): string {
+  return ifNotTs(
+    `typeof ${variableName} !== "object" || ${variableName} === null || Array.isArray(${variableName})`,
+    label,
+    "Object",
+  );
+}
+
+function emitTypeCheckForObjectTs(
+  label: string,
+  structure: ObjectStructure,
+  variableName: string,
+  depth: number,
+): string {
+  const codeHolder = new CodeHolder("ts").line(ifNotObjectTs(label, variableName));
+  for (const [key, property] of Object.entries(structure)) {
+    if (!property) continue;
+    const subDefinition: MemberValue =
+      property.__type__ === undefined ? obj(property) : property;
+    const keyLiteral = JSON.stringify(key);
+    const subLabel = `${label}[${keyLiteral}]`;
+    const subVariable = `${variableName}[${keyLiteral}]`;
+    const check = emitTypeCheckTs(subLabel, subDefinition, subVariable, depth);
+    const hasKey = `Object.hasOwn(${variableName}, ${keyLiteral})`;
+    if (isUndefineable(subDefinition)) {
+      codeHolder.block(`if (${hasKey})`, check);
+    } else {
+      codeHolder
+        .line(`if (!${hasKey}) ${throwTs(`${label} is missing property ${key}`)}`)
+        .line(check);
+    }
+  }
+  return codeHolder.code;
 }

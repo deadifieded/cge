@@ -1,5 +1,5 @@
 import type { EndpointSchema } from "@resources/api";
-import { CodeHolder, Requirements, Type } from "codegen-engine";
+import { CodeHolder, Requirements, Type, obj, prim } from "codegen-engine";
 
 /** The endpoint's params, input and output types, and its `Errors`. */
 export default function render(endpoint: EndpointSchema): string {
@@ -22,7 +22,7 @@ function renderTypes(endpoint: EndpointSchema, requirements: Requirements) {
     endpoint.input && endpoint.input !== "file"
       ? new Type("inputType", endpoint.input)
       : undefined;
-  const outputType = new Type("outputType", endpoint.output || "null");
+  const outputType = new Type("outputType", endpoint.output || prim("null"));
 
   const codeHolder = new CodeHolder("py");
 
@@ -31,7 +31,7 @@ function renderTypes(endpoint: EndpointSchema, requirements: Requirements) {
       codeHolder.line(paramType.getCode("py", requirements)).line();
     }
     codeHolder.line(
-      new Type("paramsType", endpoint.params).getCode("py", requirements),
+      new Type("paramsType", obj(endpoint.params)).getCode("py", requirements),
     );
   }
   if (isFile) {

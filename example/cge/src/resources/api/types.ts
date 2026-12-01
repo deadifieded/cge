@@ -1,5 +1,5 @@
 import type { Environment } from "@config";
-import { Value, PrimitiveValue } from "codegen-engine";
+import type { Value, PrimValue, Nullable } from "codegen-engine";
 import { ResourceSchema, GlobalPartResourceConfig, GlobalPartResourceConfigs } from "codegen-engine";
 
 export type Error = {
@@ -17,7 +17,7 @@ export type Input = Value | "file";
 
 export type RouteSchema = ResourceSchema & {
   route: string;
-  params?: { [key: string]: PrimitiveValue };
+  params?: { [key: string]: PrimValue<Nullable> };
 };
 
 export type EndpointSchema = RouteSchema & {

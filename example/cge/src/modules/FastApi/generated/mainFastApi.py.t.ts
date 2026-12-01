@@ -5,7 +5,7 @@ import {
   Type,
   Method,
   pythonModule,
-  primitiveIsNullable,
+  isNullable,
   uniformCode,
   Code,
 } from "codegen-engine";
@@ -110,7 +110,7 @@ function renderRoute(
     if (name === "context") {
       throw `Parameter name cannot be "context" as it conflicts with the reserved name for the handler context. Found in endpoint ${endpoint.name}`;
     }
-    if (primitiveIsNullable(schema)) {
+    if (isNullable(schema)) {
       optionalParams[name] = {
         type: new Type(endpoint.name + "." + name + "Type", schema),
         default: uniformCode("None"),
