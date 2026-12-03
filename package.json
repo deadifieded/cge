@@ -21,20 +21,25 @@
     "prepublishOnly": "npm run typecheck && npm run build",
     "example": "tsx --tsconfig example/tsconfig.json example/cge/src/generate.ts",
     "example:check": "tsx --tsconfig example/tsconfig.json example/cge/src/generate.ts --check",
-    "example:uml": "tsx --tsconfig example/tsconfig.json example/cge/src/uml/serve.ts"
+    "example:uml": "tsx --tsconfig example/tsconfig.json example/cge/src/uml/serve.ts",
+    "test": "tsx --tsconfig test/tsconfig.json test/generate.ts"
   },
   "keywords": [],
   "author": "John Cruickshank",
   "license": "MIT",
   "description": "Lightweight, abstract plumbing for schema driven code generation. See https://github.com/deadifieded/cge/blob/main/example. Includes some hastily thrown together code templating utilities.",
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@types/node": "^24.10.2",
     "@typescript/native-preview": "^7.0.0-dev.20260328.1",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.1.9",
     "marked": "^18.1.1",
     "mermaid": "^12.2.0",
-    "prettier": "^3.9.10",
+    "prettier": "^3.10.1",
     "tsdown": "^0.23.1",
     "tsx": "^4.23.15",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.74.0"
   }
 }

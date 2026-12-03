@@ -1,6 +1,5 @@
-import { ProjectApis } from "@resources/api";
-import { arr, prim, obj} from "../../../../src/utils/codegen";
-
+import type { ProjectApis } from "@resources/api";
+import { arr, prim, obj } from "codegen-engine";
 export const apis: ProjectApis = [
   {
     provider: "api",
@@ -47,9 +46,9 @@ export const apis: ProjectApis = [
         method: "GET",
         route: "/calendar/data",
         users: ["frontend"],
-        params: {"month": prim("number"), "year": prim("number")},
+        params: { month: prim("number"), year: prim("number") },
         output: obj({
-          datesAway: arr(obj({ date: prim("number"), away: prim("boolean")}))
+          datesAway: arr(obj({ date: prim("number"), away: prim("boolean") })),
         }),
       },
       {
@@ -59,23 +58,23 @@ export const apis: ProjectApis = [
         users: ["frontend"],
         input: obj({
           dayEdits: arr(
-            obj({ 
-              date: prim("number"), 
-              away: prim("boolean"), 
+            obj({
+              date: prim("number"),
+              away: prim("boolean"),
               events: arr(
-                obj({ 
-                  title: prim("string"), 
-                  start: prim("string"), 
-                  end: prim("string") 
-                })
-              )
-            })
+                obj({
+                  title: prim("string"),
+                  start: prim("string"),
+                  end: prim("string"),
+                }),
+              ),
+            }),
           ),
         }),
         output: obj({
-          totalDaysAway: prim("number")
-        })
-      }
+          totalDaysAway: prim("number"),
+        }),
+      },
     ],
   },
 ];

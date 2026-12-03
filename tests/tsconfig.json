@@ -1,0 +1,14 @@
+{
+  // Tests of the main package
+  "extends": "../tsconfig.json",
+  "include": ["src/**/*"],
+  "compilerOptions": {
+    "rootDir": "..",
+    "paths": {
+      "codegen-engine": ["../src/index.ts"],
+      "@resources/*": ["./src/resources/*"],
+      "@schemas/*": ["./src/schemas/*"],
+      "@config": ["./src/config.ts"]
+    }
+  }
+}
